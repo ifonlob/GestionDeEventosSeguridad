@@ -17,5 +17,13 @@ adopción y una copia de seguridad. No se habilita `baseline` automático ni se
 debe borrar la base para forzar el arranque.
 
 `FlywayMigrationTest` comprueba en H2 tanto la instalación vacía como la
-actualización de V1 con datos anteriores. La validación en PostgreSQL requiere
-una base de pruebas independiente; las pruebas H2 no la sustituyen.
+actualización de V1 con datos anteriores. `PostgresMigrationTest` comprueba la
+actualización conservando datos y `PostgresJpaTest` arranca el perfil `prod`,
+valida los mapeos y guarda las relaciones en PostgreSQL. Se han ejecutado con
+PostgreSQL 17.12.
+
+Para repetir las pruebas PostgreSQL, utilizar exclusivamente una base de pruebas
+independiente y configurar `POSTGRES_TEST_URL` (URL JDBC), `POSTGRES_TEST_USER` y
+`POSTGRES_TEST_PASSWORD` antes de ejecutar `gradlew test`. Se crearán esquemas
+aislados con nombres aleatorios en esa base; sin estas variables, las dos pruebas
+PostgreSQL se omiten. Las pruebas H2 no sustituyen a las de PostgreSQL.
