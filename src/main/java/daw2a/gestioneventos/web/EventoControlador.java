@@ -9,6 +9,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -57,7 +59,7 @@ public class EventoControlador {
         return ResponseEntity.ok(evento);
     }
     @PostMapping
-    public ResponseEntity<EventoResponseDTO> creaEvento(@RequestBody EventoRequestDTO evento) {
+    public ResponseEntity<EventoResponseDTO> creaEvento(@Validated(EventoRequestDTO.Creacion.class) @RequestBody EventoRequestDTO evento) {
         EventoResponseDTO eventoGuardado = eventoServicio.crearEvento(evento);
         return ResponseEntity.status(HttpStatus.CREATED).body(eventoGuardado);
     }
@@ -68,7 +70,7 @@ public class EventoControlador {
         return ResponseEntity.ok(eventoActualizado);}
 
     @PutMapping("/{id}")
-    public ResponseEntity<EventoResponseDTO> editEvento(@PathVariable Long id, @RequestBody EventoRequestDTO evento) {
+    public ResponseEntity<EventoResponseDTO> editEvento(@PathVariable Long id, @Valid @RequestBody EventoRequestDTO evento) {
         EventoResponseDTO eventoActualizado = eventoServicio.actualizarEvento(id, evento);
         return ResponseEntity.ok(eventoActualizado);
     }

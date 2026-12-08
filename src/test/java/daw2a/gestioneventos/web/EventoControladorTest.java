@@ -54,8 +54,17 @@ class EventoControladorTest {
 
         mockMvc.perform(post("/api/v1/eventos")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(in)))
+                .content("{\"nombre\":\"Nuevo\",\"descripcion\":\"X\",\"organizadorId\":99,\"fechaInicio\":\"2099-01-01T10:00:00\",\"fechaFin\":\"2099-01-01T12:00:00\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10));
+    }
+
+    @Test
+    void createRejectsMissingRequiredFields() throws Exception {
+        mockMvc.perform(post("/api/v1/eventos").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Nuevo\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.path").value("/api/v1/eventos"));
     }
 }

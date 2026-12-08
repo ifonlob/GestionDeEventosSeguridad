@@ -35,7 +35,9 @@ class ParticipanteControladorTest {
 
         mockMvc.perform(get("/api/v1/participantes").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1));
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].contrasenia").doesNotExist())
+                .andExpect(jsonPath("$[0].evento").doesNotExist());
     }
 
     @Test
@@ -46,8 +48,9 @@ class ParticipanteControladorTest {
 
         mockMvc.perform(post("/api/v1/participantes")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(in)))
+                .content("{\"nombre\":\"Alice\",\"usuario\":\"alice01\",\"contrasenia\":\"secret\",\"evento\":{\"id\":1}}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(7));
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.contrasenia").doesNotExist());
     }
 }
