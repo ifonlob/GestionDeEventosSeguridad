@@ -1,7 +1,10 @@
 package daw2a.gestioneventos.servicio;
 
 import daw2a.gestioneventos.dto.TokenResponse;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -20,6 +23,7 @@ public class JwtService {
 
     private static final long DURACION_SEGUNDOS = 900;
     private final SecretKey clave;
+    private final JwtParser verificador;
 
     public JwtService(@Value("${JWT_SECRET_BASE64:}") String secretoBase64) {
         byte[] secreto;
@@ -32,6 +36,7 @@ public class JwtService {
             throw new IllegalArgumentException("JWT_SECRET_BASE64 debe decodificar al menos 32 bytes");
         }
         clave = new SecretKeySpec(secreto, "HmacSHA256");
+        verificador = Jwts.parser().verifyWith(clave).build();
     }
 
     public TokenResponse emitir(Authentication autenticacion) {
@@ -52,5 +57,26 @@ public class JwtService {
                 .compact();
 
         return new TokenResponse(jwt, "Bearer", DURACION_SEGUNDOS);
+    }
+
+    public TokenVerificado verificar(String jwt) {
+        var firmado = verificador.parseSignedClaims(jwt);
+        if (!Jwts.SIG.HS256.getId().equals(firmado.getHeader().getAlgorithm())) {
+            throw new MalformedJwtException("El JWT debe estar firmado con HS256");
+        }
+
+        Claims claims = firmado.getPayload();
+        String username = claims.getSubject();
+        String id = claims.getId();
+        Date caducidad = claims.getExpiration();
+
+        if (username == null || username.isBlank() || id == null || id.isBlank() || caducidad == null) {
+            throw new MalformedJwtException("El JWT debe incluir sub, jti y exp");
+        }
+
+        return new TokenVerificado(username, id, caducidad.toInstant());
+    }
+
+    public record TokenVerificado(String username, String jti, Instant expiraEn) {
     }
 }
