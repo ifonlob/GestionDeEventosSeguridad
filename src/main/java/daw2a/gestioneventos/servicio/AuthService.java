@@ -10,6 +10,7 @@ import daw2a.gestioneventos.exception.UsuarioDuplicadoException;
 import daw2a.gestioneventos.repo.UsuarioRepo;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -47,14 +48,24 @@ public class AuthService {
             throw ex;
         }
 
-        return new UsuarioResponse(guardado.getId(), guardado.getUsername(),
-                guardado.getEmail(), guardado.getRol());
+        return aRespuesta(guardado);
     }
 
     public TokenResponse login(LoginRequest login) {
         var credenciales = UsernamePasswordAuthenticationToken.unauthenticated(
                 Usuario.normalizarIdentificador(login.username()), login.password());
         return jwtService.emitir(authenticationManager.authenticate(credenciales));
+    }
+
+    public UsuarioResponse usuarioAutenticado(String username) {
+        Usuario usuario = usuarioRepo.findByUsername(username)
+                .orElseThrow(() -> new BadCredentialsException("Usuario no encontrado"));
+        return aRespuesta(usuario);
+    }
+
+    private UsuarioResponse aRespuesta(Usuario usuario) {
+        return new UsuarioResponse(usuario.getId(), usuario.getUsername(),
+                usuario.getEmail(), usuario.getRol());
     }
 
     private boolean existeCuenta(RegistroRequest registro) {
