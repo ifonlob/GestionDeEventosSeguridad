@@ -75,6 +75,63 @@ se actualizó a Gradle 9.1 porque Gradle 8.14 fallaba al arrancar con Java 25
 (`Unsupported class file major version 69`). No instales ni dependas de una
 versión global de Gradle.
 
+## Seguridad JWT
+
+Genera una clave local y arranca con el perfil `dev`:
+
+```bash
+export JWT_SECRET_BASE64="$(openssl rand -base64 32)"
+bash gradlew bootRun --args='--spring.profiles.active=dev'
+```
+
+La clave debe decodificar al menos 32 bytes. No se guarda en Git. Si el puerto
+8080 está ocupado, añade `--server.port=8081` dentro de `--args`. El origen
+de Angular por defecto es `http://localhost:4200`; se puede configurar con
+`APP_CORS_ORIGINS` (varios orígenes separados por comas). La configuración en
+`SecurityConfig.java` permite el preflight sin token, los métodos `GET`,
+`POST`, `PUT`, `DELETE`, `OPTIONS` y las cabeceras `Authorization`,
+`Content-Type` y `Accept`.
+
+| Ruta | Ejemplo de petición | Respuesta correcta |
+|---|---|---|
+| `POST /auth/register` | `{"username":"ana01","email":"ana@example.com","password":"Ejemplo-2026"}` | `201` · `{"id":1,"username":"ana01","email":"ana@example.com","rol":"PARTICIPANTE"}` |
+| `POST /auth/login` | `{"username":"ana01","password":"Ejemplo-2026"}` | `200` · `{"accessToken":"<jwt>","tokenType":"Bearer","expiresIn":900}` |
+| `GET /auth/me` | Sin cuerpo, con Bearer | `200` · el mismo DTO público de usuario que en el registro |
+| `POST /auth/logout` | Sin cuerpo, con Bearer | `204` sin cuerpo |
+
+Registro y login son públicos. En las demás peticiones envía
+`Authorization: Bearer <accessToken>`. Ambos roles pueden consultar eventos,
+organizadores y participantes; solo `ORGANIZADOR` puede escribir en esas
+rutas. El registro público siempre asigna `PARTICIPANTE`. Un token ausente,
+inválido, caducado o revocado produce `401`; un usuario autenticado sin el
+rol requerido recibe `403`. Al cerrar sesión, el cliente elimina su token
+y la API revoca ese JWT en memoria hasta su caducidad. La lista se pierde
+al reiniciar. No hay refresh tokens.
+
+Para probar como `ORGANIZADOR`, antes de arrancar en `dev` puedes habilitar
+la cuenta `organizador-demo`. El arranque la crea si no existe; no cambia
+la contraseña ni el rol de una cuenta existente. No está disponible en
+otros perfiles.
+
+```bash
+read -rsp 'Contraseña para organizador-demo: ' DEMO_ORGANIZADOR_PASSWORD
+printf '\n'
+export DEMO_ORGANIZADOR_PASSWORD
+```
+
+Usa una contraseña de 8 caracteres como mínimo y hasta 72 bytes UTF-8. La
+cuenta de acceso es independiente del organizador de dominio: para crear
+un evento, toma un `organizadorId` de `GET /api/v1/organizadores` o crea
+primero uno con `POST /api/v1/organizadores`.
+
+Las evidencias son reproducibles ejecutando las pruebas de integración que
+ejercitan login, `/auth/me`, CRUD de eventos con `ORGANIZADOR`, `403` con
+`PARTICIPANTE`, logout y CORS:
+
+```bash
+bash gradlew test --tests '*AuthControladorTest'
+```
+
 ## Política de IA
 
 | Aspecto | |
