@@ -10,6 +10,8 @@ import daw2a.gestioneventos.exception.OrganizadorNotFoundException;
 import daw2a.gestioneventos.mapper.EventoMapper;
 import daw2a.gestioneventos.repo.EventoRepo;
 import daw2a.gestioneventos.repo.OrganizadorRepo;
+import daw2a.gestioneventos.repo.ParticipanteRepo;
+import daw2a.gestioneventos.exception.RecursoNoEncontradoException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,9 +23,11 @@ import java.util.Optional;
 public class EventoServicio {
     private final EventoRepo eventoRepo;
     private final OrganizadorRepo organizadorRepo;
-    public EventoServicio(EventoRepo eventoRepo, OrganizadorRepo organizadorRepo) {
+    private final ParticipanteRepo participanteRepo;
+    public EventoServicio(EventoRepo eventoRepo, OrganizadorRepo organizadorRepo, ParticipanteRepo participanteRepo) {
         this.eventoRepo = eventoRepo;
         this.organizadorRepo = organizadorRepo;
+        this.participanteRepo = participanteRepo;
     }
 
     public Page<EventoResponseDTO> listarEventos(Pageable pageable){
@@ -46,6 +50,7 @@ public class EventoServicio {
     }
 
     public EventoResponseDTO crearEvento(EventoRequestDTO dto){
+        validarFechas(dto.getFechaInicio(), dto.getFechaFin());
         // Validar si el evento ya existe por nombre
         if(eventoRepo.existsByNombre(dto.getNombre())){
             throw new EventoDuplicadoException(dto.getNombre());
@@ -67,10 +72,19 @@ public class EventoServicio {
         Evento existente = eventoRepo.findById(id).orElseThrow(()-> new EventoNoEncontradoException(id));
 
         // Validar si el organizador existe
-        Organizador organizador = organizadorRepo.findById(dto.getOrganizadorId())
-                .orElseThrow(() -> new OrganizadorNotFoundException(dto.getOrganizadorId()));
-        // Actualizar el organizador si es necesario
-        existente.setOrganizador(organizador);
+        if (dto.getOrganizadorId() != null) {
+            Organizador organizador = organizadorRepo.findById(dto.getOrganizadorId())
+                    .orElseThrow(() -> new OrganizadorNotFoundException(dto.getOrganizadorId()));
+            existente.setOrganizador(organizador);
+        }
+        if (dto.getNombre() != null && !dto.getNombre().equals(existente.getNombre()) && eventoRepo.existsByNombre(dto.getNombre())) {
+            throw new EventoDuplicadoException(dto.getNombre());
+        }
+        if (dto.getNombre() != null && dto.getNombre().isBlank() || dto.getDescripcion() != null && dto.getDescripcion().isBlank()) {
+            throw new IllegalArgumentException("El nombre y la descripción no pueden estar vacíos");
+        }
+        validarFechas(dto.getFechaInicio() != null ? dto.getFechaInicio() : existente.getFechaInicio(),
+                dto.getFechaFin() != null ? dto.getFechaFin() : existente.getFechaFin());
         // Actualizar campos básicos
         actualizaCamposBasicos(dto, existente);
 
@@ -110,7 +124,18 @@ public class EventoServicio {
     }
 
     public EventoResponseDTO agregarParticipante(Long idEvento, Long idParticipante) {
-        return null;
+        Evento evento = eventoRepo.findById(idEvento).orElseThrow(() -> new EventoNoEncontradoException(idEvento));
+        var participante = participanteRepo.findById(idParticipante)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Participante no encontrado"));
+        participante.setEvento(evento);
+        participanteRepo.save(participante);
+        return EventoMapper.toDTO(evento);
+    }
+
+    private void validarFechas(java.time.LocalDateTime inicio, java.time.LocalDateTime fin) {
+        if (inicio != null && fin != null && fin.isBefore(inicio)) {
+            throw new IllegalArgumentException("La fecha final no puede ser anterior a la inicial");
+        }
     }
 }
 

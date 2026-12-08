@@ -1,0 +1,1 @@
+ALTER TABLE evento ALTER COLUMN descripcion TYPE VARCHAR(500);

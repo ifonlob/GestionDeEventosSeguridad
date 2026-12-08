@@ -38,7 +38,7 @@ public class DataInitializer {
             if (organizadorRepo.count() == 0 && seedOrganizadores > 0) {
                 for (int i = 0; i < seedOrganizadores; i++) {
                     Organizador org = new Organizador();
-                    org.setNombre(faker.company().name());
+                    org.setNombre(faker.company().name() + " - " + i);
                     organizadorRepo.save(org);
                 }
             }
@@ -48,7 +48,7 @@ public class DataInitializer {
                 if (!organizadores.isEmpty()) {
                     for (int i = 0; i < seedEventos; i++) {
                         Evento ev = new Evento();
-                        ev.setNombre(faker.book().title());
+                        ev.setNombre(faker.book().title() + " - " + i);
                         ev.setDescripcion(faker.lorem().sentence(12));
                         ev.setOrganizador(organizadores.get(rnd.nextInt(organizadores.size())));
                         // Tipo y fechas realistas
@@ -69,7 +69,7 @@ public class DataInitializer {
                     for (int i = 0; i < seedParticipantes; i++) {
                         Participante p = new Participante();
                         p.setNombre(faker.name().fullName());
-                        p.setUsuario(faker.internet().username());
+                        p.setUsuario("u" + String.format("%05d", i));
                         String rawPwd = faker.internet().password(10, 18);
                         p.setContrasenia(encoder.encode(rawPwd));
                         p.setEvento(eventos.get(rnd.nextInt(eventos.size())));
